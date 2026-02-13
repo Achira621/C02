@@ -1,0 +1,121 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: co2-postgres
+    environment:
+      POSTGRES_DB: co2_marketplace
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - co2-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for Job Queue
+  redis:
+    image: redis:7-alpine
+    container_name: co2-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - co2-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # API Server
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    container_name: co2-api
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/co2_marketplace
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      POLYGON_MUMBAI_RPC: https://rpc-mumbai.maticvigil.com
+      PRIVATE_KEY: your-private-key-change-in-production
+      PINATA_API_KEY: your-pinata-api-key
+      PINATA_SECRET_KEY: your-pinata-secret-key
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./packages:/app/packages
+      - ./apps:/app/apps
+    networks:
+      - co2-network
+    command: npm run dev
+
+  # Job Worker
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker/Dockerfile
+    container_name: co2-worker
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/co2_marketplace
+      REDIS_URL: redis://redis:6379
+      POLYGON_MUMBAI_RPC: https://rpc-mumbai.maticvigil.com
+      PRIVATE_KEY: your-private-key-change-in-production
+      PINATA_API_KEY: your-pinata-api-key
+      PINATA_SECRET_KEY: your-pinata-secret-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./packages:/app/packages
+      - ./apps:/app/apps
+    networks:
+      - co2-network
+    command: npm run worker
+
+  # Web Frontend
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    container_name: co2-web
+    environment:
+      VITE_API_URL: http://localhost:3001/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    volumes:
+      - ./apps/web:/app/apps/web
+      - ./packages:/app/packages
+    networks:
+      - co2-network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  co2-network:
+    driver: bridge

@@ -1,0 +1,36 @@
+{
+  "name": "co2-marketplace",
+  "version": "1.0.0",
+  "description": "CO2 Carbon Credit Marketplace - India-first blockchain-based platform for MSMEs",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev --workspace=@co2-marketplace/api",
+    "dev:web": "npm run dev --workspace=@co2-marketplace/web",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "test:e2e": "playwright test",
+    "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "npm run db:migrate --workspace=@co2-marketplace/database",
+    "db:generate": "npm run db:generate --workspace=@co2-marketplace/database",
+    "contract:compile": "cd contracts && npx hardhat compile",
+    "contract:test": "cd contracts && npx hardhat test",
+    "contract:deploy": "cd contracts && npx hardhat run scripts/deploy.js --network polygon_mumbai"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "concurrently": "^8.0.0",
+    "eslint": "^8.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

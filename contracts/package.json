@@ -1,0 +1,18 @@
+{
+  "name": "co2-marketplace-contracts",
+  "version": "1.0.0",
+  "description": "Smart contracts for CO2 Carbon Credit Marketplace",
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "test": "npx hardhat test",
+    "deploy:mumbai": "npx hardhat run scripts/deploy.js --network polygon_mumbai",
+    "deploy:amoy": "npx hardhat run scripts/deploy.js --network polygon_amoy",
+    "verify": "npx hardhat verify --network"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "@openzeppelin/contracts": "^4.9.0",
+    "hardhat": "^2.17.0",
+    "hardhat-gas-reporter": "^1.0.9"
+  }
+}
