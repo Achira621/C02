@@ -52,3 +52,4 @@ typechain-types/
 .turbo/
 .next/
 out/
+node_modules

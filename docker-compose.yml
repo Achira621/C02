@@ -53,6 +53,8 @@ services:
       PRIVATE_KEY: your-private-key-change-in-production
       PINATA_API_KEY: your-pinata-api-key
       PINATA_SECRET_KEY: your-pinata-secret-key
+      VITE_INSFORGE_BASE_URL: https://nrc75h7p.ap-southeast.insforge.app
+      VITE_INSFORGE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3OC0xMjM0LTU2NzgtOTBhYi1jZGVmMTIzNDU2NzgiLCJlbWFpbCI6ImFub25AaW5zZm9yZ2UuY29tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODA1ODR9.lnUXQajc4AnzTe8ezkTGm3McZaWojp8ks53yr0nMPfY
     ports:
       - "3001:3001"
     depends_on:
@@ -81,6 +83,8 @@ services:
       PRIVATE_KEY: your-private-key-change-in-production
       PINATA_API_KEY: your-pinata-api-key
       PINATA_SECRET_KEY: your-pinata-secret-key
+      VITE_INSFORGE_BASE_URL: https://nrc75h7p.ap-southeast.insforge.app
+      VITE_INSFORGE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3OC0xMjM0LTU2NzgtOTBhYi1jZGVmMTIzNDU2NzgiLCJlbWFpbCI6ImFub25AaW5zZm9yZ2UuY29tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODA1ODR9.lnUXQajc4AnzTe8ezkTGm3McZaWojp8ks53yr0nMPfY
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,7 +104,9 @@ services:
       dockerfile: docker/web/Dockerfile
     container_name: co2-web
     environment:
-      VITE_API_URL: http://localhost:3001/api
+      VITE_API_URL: http://api:3001/api
+      VITE_INSFORGE_BASE_URL: https://nrc75h7p.ap-southeast.insforge.app
+      VITE_INSFORGE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3OC0xMjM0LTU2NzgtOTBhYi1jZGVmMTIzNDU2NzgiLCJlbWFpbCI6ImFub25AaW5zZm9yZ2UuY29tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODA1ODR9.lnUXQajc4AnzTe8ezkTGm3McZaWojp8ks53yr0nMPfY
     ports:
       - "3000:3000"
     depends_on:
