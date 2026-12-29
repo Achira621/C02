@@ -1,15 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { body, validationResult } from 'express-validator';
-import { AuthService } from '@co2-marketplace/domain';
-import { UserRepository } from '@co2-marketplace/database';
+import { authService } from '../container';
 
 const router = Router();
 
-// Initialize services
-const userRepository = new UserRepository();
-const authService = new AuthService(userRepository, process.env.JWT_SECRET || 'fallback-secret');
-
-// Validation middleware
 const handleValidationErrors = (req: Request, res: Response, next: NextFunction) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -30,9 +24,7 @@ router.post('/register', [
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const { email, password, role, walletAddress } = req.body;
-    
     const result = await authService.register({ email, password, role, walletAddress });
-    
     res.status(201).json({
       success: true,
       data: result
@@ -52,9 +44,7 @@ router.post('/login', [
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
-    
     const result = await authService.login({ email, password });
-    
     res.json({
       success: true,
       data: result
@@ -71,9 +61,7 @@ router.post('/login', [
 router.post('/refresh', async (req: Request, res: Response) => {
   try {
     const { userId } = req.body;
-    
     const token = await authService.refreshToken(userId);
-    
     res.json({
       success: true,
       data: { token }

@@ -1,23 +1,23 @@
-import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { Router, Request, Response } from 'express';
+import { body } from 'express-validator';
+import { prisma } from '@co2-marketplace/database';
+import { UserRole } from '@co2-marketplace/shared';
 import { authMiddleware, roleMiddleware } from '../middleware/auth';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // View audit logs (ADMIN only)
 router.get('/audit-logs', [
   authMiddleware,
-  roleMiddleware(['ADMIN'])
+  roleMiddleware([UserRole.ADMIN])
 ], async (req: Request, res: Response) => {
   try {
     const { page = 1, limit = 50, userId, action, entityType } = req.query;
-    
     const where: any = {};
     if (userId) where.userId = userId;
     if (action) where.action = { contains: action as string, mode: 'insensitive' };
     if (entityType) where.entityType = entityType;
-    
+
     const auditLogs = await prisma.auditLog.findMany({
       where,
       include: {
@@ -33,9 +33,9 @@ router.get('/audit-logs', [
       skip: (Number(page) - 1) * Number(limit),
       take: Number(limit)
     });
-    
+
     const total = await prisma.auditLog.count({ where });
-    
+
     res.json({
       success: true,
       data: {
@@ -59,15 +59,14 @@ router.get('/audit-logs', [
 // Get all users (ADMIN only)
 router.get('/users', [
   authMiddleware,
-  roleMiddleware(['ADMIN'])
+  roleMiddleware([UserRole.ADMIN])
 ], async (req: Request, res: Response) => {
   try {
     const { page = 1, limit = 50, role, kycStatus } = req.query;
-    
     const where: any = {};
     if (role) where.role = role;
     if (kycStatus) where.kycStatus = kycStatus;
-    
+
     const users = await prisma.user.findMany({
       where,
       select: {
@@ -90,9 +89,9 @@ router.get('/users', [
       skip: (Number(page) - 1) * Number(limit),
       take: Number(limit)
     });
-    
+
     const total = await prisma.user.count({ where });
-    
+
     res.json({
       success: true,
       data: {
@@ -116,13 +115,15 @@ router.get('/users', [
 // Update user KYC status (ADMIN only)
 router.put('/users/:id/kyc', [
   authMiddleware,
-  roleMiddleware(['ADMIN']),
+  roleMiddleware([UserRole.ADMIN]),
   body('kycStatus').isIn(['PENDING', 'APPROVED', 'REJECTED'])
 ], async (req: Request, res: Response) => {
   try {
     const userId = req.params.id;
     const { kycStatus } = req.body;
-    
+
+    const existing = await prisma.user.findUnique({ where: { id: userId } });
+
     const user = await prisma.user.update({
       where: { id: userId },
       data: { kycStatus },
@@ -134,21 +135,20 @@ router.put('/users/:id/kyc', [
         updatedAt: true
       }
     });
-    
-    // Log the action
+
     await prisma.auditLog.create({
       data: {
-        userId: req.user.userId,
+        userId: req.user!.userId,
         action: 'UPDATE_KYC_STATUS',
         entityType: 'User',
         entityId: userId,
         metadata: {
-          oldKycStatus: user.kycStatus,
+          oldKycStatus: existing?.kycStatus,
           newKycStatus: kycStatus
         }
       }
     });
-    
+
     res.json({
       success: true,
       data: user
@@ -164,7 +164,7 @@ router.put('/users/:id/kyc', [
 // Get system statistics (ADMIN only)
 router.get('/stats', [
   authMiddleware,
-  roleMiddleware(['ADMIN'])
+  roleMiddleware([UserRole.ADMIN])
 ], async (req: Request, res: Response) => {
   try {
     const [
@@ -182,22 +182,22 @@ router.get('/stats', [
       prisma.order.count(),
       prisma.subscription.count({ where: { status: 'ACTIVE' } })
     ]);
-    
+
     const usersByRole = await prisma.user.groupBy({
       by: ['role'],
       _count: { role: true }
     });
-    
+
     const projectsByStatus = await prisma.project.groupBy({
       by: ['status'],
       _count: { status: true }
     });
-    
+
     const creditsByStatus = await prisma.carbonCredit.groupBy({
       by: ['status'],
       _count: { status: true }
     });
-    
+
     res.json({
       success: true,
       data: {

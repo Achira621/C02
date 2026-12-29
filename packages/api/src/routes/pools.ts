@@ -1,11 +1,10 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { body, validationResult } from 'express-validator';
-import { PoolingService } from '@co2-marketplace/domain';
 import { authMiddleware } from '../middleware/auth';
+import { poolingService } from '../container';
 
 const router = Router();
 
-// Validation middleware
 const handleValidationErrors = (req: Request, res: Response, next: NextFunction) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -21,12 +20,29 @@ const handleValidationErrors = (req: Request, res: Response, next: NextFunction)
 // List pools (public)
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const poolingService = new PoolingService(/* repositories */);
     const pools = await poolingService.getActivePools();
-    
     res.json({
       success: true,
       data: pools
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get user's pool contributions
+router.get('/my', [
+  authMiddleware
+], async (req: Request, res: Response) => {
+  try {
+    const contributorId = req.user!.userId;
+    const contributions = await poolingService.getContributorPools(contributorId);
+    res.json({
+      success: true,
+      data: contributions
     });
   } catch (error: any) {
     res.status(500).json({
@@ -44,14 +60,11 @@ router.post('/', [
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const { name, description, minimumContribution } = req.body;
-    
-    const poolingService = new PoolingService(/* repositories */);
     const pool = await poolingService.createPool({
       name,
       description,
-      minimumContribution
+      minimumContribution: Number(minimumContribution)
     });
-    
     res.status(201).json({
       success: true,
       data: pool
@@ -73,16 +86,13 @@ router.post('/:id/contribute', [
   try {
     const poolId = req.params.id;
     const { creditId, amount } = req.body;
-    const contributorId = req.user.userId;
-    
-    const poolingService = new PoolingService(/* repositories */);
+    const contributorId = req.user!.userId;
     const contribution = await poolingService.contributeToPool({
       poolId,
       creditId,
       contributorId,
-      amount
+      amount: Number(amount)
     });
-    
     res.status(201).json({
       success: true,
       data: contribution
@@ -101,11 +111,8 @@ router.delete('/contributions/:id', [
 ], async (req: Request, res: Response) => {
   try {
     const contributionId = req.params.id;
-    const contributorId = req.user.userId;
-    
-    const poolingService = new PoolingService(/* repositories */);
+    const contributorId = req.user!.userId;
     await poolingService.withdrawFromPool(contributionId, contributorId);
-    
     res.json({
       success: true,
       message: 'Contribution withdrawn successfully'
@@ -122,38 +129,13 @@ router.delete('/contributions/:id', [
 router.get('/:id', async (req: Request, res: Response) => {
   try {
     const poolId = req.params.id;
-    
-    const poolingService = new PoolingService(/* repositories */);
     const details = await poolingService.getPoolDetails(poolId);
-    
     res.json({
       success: true,
       data: details
     });
   } catch (error: any) {
     res.status(404).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// Get user's pool contributions
-router.get('/my', [
-  authMiddleware
-], async (req: Request, res: Response) => {
-  try {
-    const contributorId = req.user.userId;
-    
-    const poolingService = new PoolingService(/* repositories */);
-    const contributions = await poolingService.getContributorPools(contributorId);
-    
-    res.json({
-      success: true,
-      data: contributions
-    });
-  } catch (error: any) {
-    res.status(500).json({
       success: false,
       error: error.message
     });

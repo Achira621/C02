@@ -1,11 +1,10 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { body, validationResult } from 'express-validator';
-import { SubscriptionService } from '@co2-marketplace/domain';
 import { authMiddleware } from '../middleware/auth';
+import { subscriptionService } from '../container';
 
 const router = Router();
 
-// Validation middleware
 const handleValidationErrors = (req: Request, res: Response, next: NextFunction) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -26,15 +25,12 @@ router.post('/', [
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const { planType, monthlyOffset } = req.body;
-    const userId = req.user.userId;
-    
-    const subscriptionService = new SubscriptionService(/* repositories, services */);
+    const userId = req.user!.userId;
     const subscription = await subscriptionService.createSubscription({
       userId,
       planType,
-      monthlyOffset
+      monthlyOffset: Number(monthlyOffset)
     });
-    
     res.status(201).json({
       success: true,
       data: subscription
@@ -52,14 +48,30 @@ router.get('/', [
   authMiddleware
 ], async (req: Request, res: Response) => {
   try {
-    const userId = req.user.userId;
-    
-    const subscriptionService = new SubscriptionService(/* repositories, services */);
+    const userId = req.user!.userId;
     const subscriptions = await subscriptionService.getUserSubscriptions(userId);
-    
     res.json({
       success: true,
       data: subscriptions
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get subscription analytics
+router.get('/analytics', [
+  authMiddleware
+], async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const analytics = await subscriptionService.getSubscriptionAnalytics(userId);
+    res.json({
+      success: true,
+      data: analytics
     });
   } catch (error: any) {
     res.status(500).json({
@@ -75,10 +87,7 @@ router.get('/:id', [
 ], async (req: Request, res: Response) => {
   try {
     const subscriptionId = req.params.id;
-    
-    const subscriptionService = new SubscriptionService(/* repositories, services */);
     const subscription = await subscriptionService.getSubscriptionDetails(subscriptionId);
-    
     res.json({
       success: true,
       data: subscription
@@ -97,11 +106,8 @@ router.delete('/:id', [
 ], async (req: Request, res: Response) => {
   try {
     const subscriptionId = req.params.id;
-    const userId = req.user.userId;
-    
-    const subscriptionService = new SubscriptionService(/* repositories, services */);
+    const userId = req.user!.userId;
     await subscriptionService.cancelSubscription(subscriptionId, userId);
-    
     res.json({
       success: true,
       message: 'Subscription cancelled successfully'
@@ -123,44 +129,19 @@ router.put('/:id', [
   try {
     const subscriptionId = req.params.id;
     const { planType, monthlyOffset } = req.body;
-    const userId = req.user.userId;
-    
-    const subscriptionService = new SubscriptionService(/* repositories, services */);
+    const userId = req.user!.userId;
     const subscription = await subscriptionService.updateSubscriptionPlan(
       subscriptionId,
       userId,
       planType,
-      monthlyOffset
+      Number(monthlyOffset)
     );
-    
     res.json({
       success: true,
       data: subscription
     });
   } catch (error: any) {
     res.status(400).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// Get subscription analytics
-router.get('/analytics', [
-  authMiddleware
-], async (req: Request, res: Response) => {
-  try {
-    const userId = req.user.userId;
-    
-    const subscriptionService = new SubscriptionService(/* repositories, services */);
-    const analytics = await subscriptionService.getSubscriptionAnalytics(userId);
-    
-    res.json({
-      success: true,
-      data: analytics
-    });
-  } catch (error: any) {
-    res.status(500).json({
       success: false,
       error: error.message
     });

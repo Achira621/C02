@@ -1,11 +1,11 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { body, validationResult } from 'express-validator';
-import { ProjectService } from '@co2-marketplace/domain';
+import { UserRole } from '@co2-marketplace/shared';
 import { authMiddleware, roleMiddleware } from '../middleware/auth';
+import { projectService, projectRepository } from '../container';
 
 const router = Router();
 
-// Validation middleware
 const handleValidationErrors = (req: Request, res: Response, next: NextFunction) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -18,10 +18,69 @@ const handleValidationErrors = (req: Request, res: Response, next: NextFunction)
   next();
 };
 
+// List projects (authenticated)
+router.get('/', [authMiddleware], async (req: Request, res: Response) => {
+  try {
+    const user = req.user!;
+    const projects =
+      user.role === UserRole.MSME
+        ? await projectService.getProjectsByMsme(user.userId)
+        : await projectRepository.findAll();
+    res.json({
+      success: true,
+      data: projects
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get pending projects (Validator only)
+router.get('/pending', [
+  authMiddleware,
+  roleMiddleware([UserRole.VALIDATOR, UserRole.ADMIN])
+], async (req: Request, res: Response) => {
+  try {
+    const projects = await projectService.getPendingProjects();
+    res.json({
+      success: true,
+      data: projects
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Get user's projects (MSME only)
+router.get('/my', [
+  authMiddleware,
+  roleMiddleware([UserRole.MSME])
+], async (req: Request, res: Response) => {
+  try {
+    const msmeId = req.user!.userId;
+    const projects = await projectService.getProjectsByMsme(msmeId);
+    res.json({
+      success: true,
+      data: projects
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 // Create project (MSME only)
 router.post('/', [
   authMiddleware,
-  roleMiddleware(['MSME']),
+  roleMiddleware([UserRole.MSME]),
   body('title').notEmpty().trim(),
   body('description').notEmpty().trim(),
   body('methodology').notEmpty().trim(),
@@ -29,18 +88,15 @@ router.post('/', [
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const { title, description, methodology, estimatedCredits, documents } = req.body;
-    const msmeId = req.user.userId;
-    
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
+    const msmeId = req.user!.userId;
     const project = await projectService.createProject({
       msmeId,
       title,
       description,
       methodology,
-      estimatedCredits,
+      estimatedCredits: Number(estimatedCredits),
       documents: documents || []
     });
-    
     res.status(201).json({
       success: true,
       data: project
@@ -56,15 +112,12 @@ router.post('/', [
 // Submit project for validation (MSME only)
 router.post('/:id/submit', [
   authMiddleware,
-  roleMiddleware(['MSME'])
+  roleMiddleware([UserRole.MSME])
 ], async (req: Request, res: Response) => {
   try {
     const projectId = req.params.id;
-    const msmeId = req.user.userId;
-    
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
+    const msmeId = req.user!.userId;
     const project = await projectService.submitProject({ projectId, msmeId });
-    
     res.json({
       success: true,
       data: project
@@ -77,46 +130,22 @@ router.post('/:id/submit', [
   }
 });
 
-// Get pending projects (Validator only)
-router.get('/pending', [
-  authMiddleware,
-  roleMiddleware(['VALIDATOR'])
-], async (req: Request, res: Response) => {
-  try {
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
-    const projects = await projectService.getPendingProjects();
-    
-    res.json({
-      success: true,
-      data: projects
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
 // Approve project (Validator only)
 router.post('/:id/approve', [
   authMiddleware,
-  roleMiddleware(['VALIDATOR']),
+  roleMiddleware([UserRole.VALIDATOR]),
   body('comments').optional().trim()
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const projectId = req.params.id;
-    const validatorId = req.user.userId;
+    const validatorId = req.user!.userId;
     const { comments } = req.body;
-    
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
     const project = await projectService.approveProject({
       projectId,
       validatorId,
       status: 'APPROVED',
       comments
     });
-    
     res.json({
       success: true,
       data: project
@@ -132,22 +161,19 @@ router.post('/:id/approve', [
 // Reject project (Validator only)
 router.post('/:id/reject', [
   authMiddleware,
-  roleMiddleware(['VALIDATOR']),
+  roleMiddleware([UserRole.VALIDATOR]),
   body('comments').optional().trim()
 ], handleValidationErrors, async (req: Request, res: Response) => {
   try {
     const projectId = req.params.id;
-    const validatorId = req.user.userId;
+    const validatorId = req.user!.userId;
     const { comments } = req.body;
-    
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
     const project = await projectService.rejectProject({
       projectId,
       validatorId,
       status: 'REJECTED',
       comments
     });
-    
     res.json({
       success: true,
       data: project
@@ -166,39 +192,13 @@ router.get('/:id', [
 ], async (req: Request, res: Response) => {
   try {
     const projectId = req.params.id;
-    
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
     const details = await projectService.getProjectDetails(projectId);
-    
     res.json({
       success: true,
       data: details
     });
   } catch (error: any) {
     res.status(404).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// Get user's projects (MSME only)
-router.get('/my', [
-  authMiddleware,
-  roleMiddleware(['MSME'])
-], async (req: Request, res: Response) => {
-  try {
-    const msmeId = req.user.userId;
-    
-    const projectService = new ProjectService(/* repositories, storageAdapter */);
-    const projects = await projectService.getProjectsByMsme(msmeId);
-    
-    res.json({
-      success: true,
-      data: projects
-    });
-  } catch (error: any) {
-    res.status(500).json({
       success: false,
       error: error.message
     });

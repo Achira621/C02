@@ -1,11 +1,10 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { body, validationResult } from 'express-validator';
-import { CreditService } from '@co2-marketplace/domain';
 import { authMiddleware } from '../middleware/auth';
+import { creditService } from '../container';
 
 const router = Router();
 
-// Validation middleware
 const handleValidationErrors = (req: Request, res: Response, next: NextFunction) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -23,11 +22,8 @@ router.get('/', [
   authMiddleware
 ], async (req: Request, res: Response) => {
   try {
-    const userId = req.user.userId;
-    
-    const creditService = new CreditService(/* repositories, blockchainAdapter, jobQueue */);
+    const userId = req.user!.userId;
     const credits = await creditService.getAvailableCredits(userId);
-    
     res.json({
       success: true,
       data: credits
@@ -46,10 +42,7 @@ router.get('/:id/history', [
 ], async (req: Request, res: Response) => {
   try {
     const creditId = req.params.id;
-    
-    const creditService = new CreditService(/* repositories, blockchainAdapter, jobQueue */);
     const history = await creditService.getCreditHistory(creditId);
-    
     res.json({
       success: true,
       data: history
@@ -71,38 +64,13 @@ router.post('/:id/retire', [
   try {
     const creditId = req.params.id;
     const { amount, reason } = req.body;
-    
-    const creditService = new CreditService(/* repositories, blockchainAdapter, jobQueue */);
-    await creditService.retireCredits({ creditId, amount, reason });
-    
+    await creditService.retireCredits({ creditId, amount: Number(amount), reason });
     res.json({
       success: true,
       message: 'Credits retirement queued successfully'
     });
   } catch (error: any) {
     res.status(400).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// Get credit balance
-router.get('/balance', [
-  authMiddleware
-], async (req: Request, res: Response) => {
-  try {
-    const userId = req.user.userId;
-    
-    const creditService = new CreditService(/* repositories, blockchainAdapter, jobQueue */);
-    const balance = await creditService.getCreditBalance(userId);
-    
-    res.json({
-      success: true,
-      data: { balance }
-    });
-  } catch (error: any) {
-    res.status(500).json({
       success: false,
       error: error.message
     });

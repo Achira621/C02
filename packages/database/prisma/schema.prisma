@@ -125,6 +125,7 @@ model Order {
   id           String      @id @default(cuid())
   listingId    String
   buyerId      String
+  creditId     String
   quantity     Int
   totalPrice   Decimal     @db.Decimal(10, 2)
   status       OrderStatus @default(PENDING)

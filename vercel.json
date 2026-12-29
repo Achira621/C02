@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "buildCommand": "npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build --workspace=@co2-marketplace/shared && npm run build --workspace=@co2-marketplace/domain && npm run build --workspace=@co2-marketplace/database && npm run build --workspace=@co2-marketplace/storage && npm run build --workspace=@co2-marketplace/blockchain && npm run build --workspace=@co2-marketplace/jobs && npm run build --workspace=@co2-marketplace/web",
+  "outputDirectory": "apps/web/dist",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

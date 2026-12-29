@@ -47,7 +47,7 @@ export const roleMiddleware = (allowedRoles: UserRole[]) => {
       });
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    if (!allowedRoles.includes(req.user.role as UserRole)) {
       return res.status(403).json({ 
         success: false,
         error: 'Access denied. Insufficient permissions.' 
@@ -65,6 +65,13 @@ export const kycMiddleware = (requiredStatus: KycStatus) => {
         return res.status(500).json({ 
           success: false,
           error: 'Auth service not initialized.' 
+        });
+      }
+
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'Access denied. User not authenticated.'
         });
       }
 

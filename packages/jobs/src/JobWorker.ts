@@ -117,7 +117,7 @@ export class JobWorker {
             this.onResult?.(job?.id ?? '', job?.data.type ?? JobType.MINT_CREDITS, false, undefined, error);
         });
 
-        this.worker.on('progress', (job: Job<JobData>, progress: number | object) => {
+        this.worker.on('progress', (job: Job<JobData>, progress: unknown) => {
             console.log(`Job ${job.id} progress: ${JSON.stringify(progress)}`);
         });
 
