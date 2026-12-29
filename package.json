@@ -12,6 +12,7 @@
     "dev:api": "npm run dev --workspace=@co2-marketplace/api",
     "dev:web": "npm run dev --workspace=@co2-marketplace/web",
     "build": "npm run build --workspaces",
+    "vercel-build": "npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build --workspace=@co2-marketplace/shared && npm run build --workspace=@co2-marketplace/domain && npm run build --workspace=@co2-marketplace/database && npm run build --workspace=@co2-marketplace/storage && npm run build --workspace=@co2-marketplace/blockchain && npm run build --workspace=@co2-marketplace/jobs && npm run build --workspace=@co2-marketplace/web",
     "test": "npm run test --workspaces",
     "test:e2e": "playwright test",
     "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
